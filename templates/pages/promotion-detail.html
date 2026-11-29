@@ -27,7 +27,9 @@
 <link rel="stylesheet" href="{% static 'css/user-catalog-polish.css' %}?v=b2-card-restore-20261120">
 </head>
   <body>
-    <form id="spa-logout-form" action="{% url 'accounts:logout' %}" method="post" hidden>{% csrf_token %}</form>
+    {% if user.is_authenticated %}
+      <form id="spa-logout-form" action="{% url 'accounts:logout' %}" method="post" hidden>{% csrf_token %}</form>
+    {% endif %}
     <header class="site-header">
       <span class="user-opening-hours">Giờ hoạt động: {% include "partials/user_hours.html" %}</span>
       <a class="brand" href="{% url 'core:index' as page_url %}{{ page_url|slice:'1:' }}" aria-label="An Nhiên Spa - Trang chủ">

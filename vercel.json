@@ -1,0 +1,15 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "rewrites": [
+    {
+      "source": "/",
+      "missing": [{ "type": "cookie", "key": "sessionid" }],
+      "destination": "/_spa_guest/index.html"
+    },
+    {
+      "source": "/:page(index\\.html|services\\.html|service-detail\\.html|promotions\\.html|promotion-detail\\.html)",
+      "missing": [{ "type": "cookie", "key": "sessionid" }],
+      "destination": "/_spa_guest/:page"
+    }
+  ]
+}

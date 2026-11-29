@@ -1,6 +1,8 @@
 from django.conf import settings
+from django.contrib.auth.models import AnonymousUser
 from django.contrib.auth.views import redirect_to_login
 from django.core.exceptions import PermissionDenied
+from django.http import HttpResponseNotFound
 from django.shortcuts import redirect
 from django.utils.decorators import method_decorator
 from django.views.decorators.cache import never_cache
@@ -64,3 +66,18 @@ class FrontendView(TemplateView):
 class LegacyImageView(RedirectView):
     url = "/static/images/%(path)s"
     permanent = False
+
+
+class GuestFrontendView(FrontendView):
+    def dispatch(self, request, *args, **kwargs):
+        if settings.SESSION_COOKIE_NAME in request.COOKIES:
+            response = HttpResponseNotFound()
+            response["Cache-Control"] = "private, no-store"
+            return response
+        # This route exposes only the same catalog and controls as a guest page.
+        request.user = AnonymousUser()
+        response = super().dispatch(request, *args, **kwargs)
+        if (settings.PUBLIC_CATALOG_BLOB_ENABLED and request.method in {"GET", "HEAD"}
+                and response.status_code == 200 and getattr(self, "catalog_source", None) in {"blob", "memory"}):
+            response["Vercel-CDN-Cache-Control"] = "public, s-maxage=45, stale-while-revalidate=60"
+        return response
