@@ -58,6 +58,8 @@ USE_I18N = True
 USE_TZ = True
 # Share public catalog data briefly within each Vercel function process.
 PUBLIC_CATALOG_CACHE_SECONDS = 45 if os.getenv("VERCEL") == "1" else 0
+if PUBLIC_CATALOG_CACHE_SECONDS:
+    MIDDLEWARE.append("core.public_pages_middleware.public_pages_middleware")
 STATIC_URL = "/static/"
 # Preserved asset copies; the original frontend remains independently usable.
 STATICFILES_DIRS = [BASE_DIR / "static"]
