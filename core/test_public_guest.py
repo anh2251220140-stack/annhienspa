@@ -1,10 +1,11 @@
 from datetime import datetime
+import json
 from unittest.mock import patch
 
 from django.test import SimpleTestCase, override_settings
 
 from .pages import GUEST_PATH, PUBLIC_PAGES
-from .public_guest import PUBLIC_TIME_ZONE, eligible_page, render_guest
+from .public_guest import PUBLIC_TIME_ZONE, _download, eligible_page, render_guest
 from .public_snapshot import active_offers
 
 
@@ -46,3 +47,17 @@ class PublicGuestTests(SimpleTestCase):
             for path in (GUEST_PATH + "invoice.html", "/accounts/login/", "/api/billing/webhook/payos/"):
                 self.assertIsNone(eligible_page({**scope, "path": path}))
             self.assertIsNone(eligible_page({**scope, "method": "POST"}))
+
+    def test_catalog_download_uses_oidc_and_only_the_public_catalog_path(self):
+        catalog = {name: [] for name in ("services", "products", "staff", "relations")}
+        offers = {"expiringWithinDays": 3, "items": []}
+        with patch.dict("os.environ", {"BLOB_STORE_ID": "store_Test123"}), \
+                patch("core.public_guest.HTTPSConnection") as connection:
+            response = connection.return_value.getresponse.return_value.__enter__.return_value
+            response.status = 200
+            response.read.return_value = json.dumps([catalog, offers]).encode()
+            self.assertEqual(_download("fixture"), (catalog, offers))
+        connection.assert_called_once_with("test123.private.blob.vercel-storage.com", timeout=1.5)
+        connection.return_value.request.assert_called_once_with(
+            "GET", "/public-catalog/v1/current.json", headers={"Authorization": "Bearer fixture"},
+        )

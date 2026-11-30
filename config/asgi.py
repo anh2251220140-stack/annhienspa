@@ -31,9 +31,11 @@ if (os.getenv("VERCEL") == "1" and os.getenv("VERCEL_ENV") == "production"
 
                 page = eligible_page(scope)
                 if page is not None:
-                    headers, body = await asyncio.to_thread(render_guest, page)
-            except Exception:
-                logger.warning("Public catalog renderer unavailable. Falling back to Django.")
+                    token = next((value.decode("ascii") for name, value in scope["headers"]
+                                  if name == b"x-vercel-oidc-token"), "")
+                    headers, body = await asyncio.to_thread(render_guest, page, token)
+            except Exception as exc:
+                logger.warning("Public catalog renderer unavailable (%s). Falling back to Django.", type(exc).__name__)
             else:
                 if page is not None:
                     await send({"type": "http.response.start", "status": 200, "headers": headers})

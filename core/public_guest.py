@@ -44,13 +44,12 @@ def eligible_page(scope):
     return page if domain and validate_host(domain, allowed) else None
 
 
-def _download():
-    token = getenv("BLOB_READ_WRITE_TOKEN", "").strip()
-    # The Vercel Blob SDK uses the fourth underscore-delimited segment as the store ID.
-    matches = re.fullmatch(r"vercel_blob_rw_([A-Za-z0-9-]{1,63})_[^\s]+", token)
-    if not matches:
-        raise ValueError("Vercel Blob token unavailable.")
-    host = f"{matches[1].lower()}.private.blob.vercel-storage.com"
+def _download(token):
+    token = token or getenv("VERCEL_OIDC_TOKEN", "").strip()
+    store_id = getenv("BLOB_STORE_ID", "").strip().removeprefix("store_")
+    if not token or not re.fullmatch(r"[A-Za-z0-9-]{1,63}", store_id):
+        raise ValueError("Vercel Blob OIDC configuration unavailable.")
+    host = f"{store_id.lower()}.private.blob.vercel-storage.com"
     connection = HTTPSConnection(host, timeout=1.5)
     try:
         connection.request("GET", "/" + PATH, headers={"Authorization": "Bearer " + token})
@@ -62,7 +61,7 @@ def _download():
         connection.close()
 
 
-def _catalog():
+def _catalog(token):
     global _snapshot, _cached_until
     with _snapshot_lock:
         if monotonic() < _cached_until:
@@ -70,7 +69,7 @@ def _catalog():
                 raise OSError("Vercel Blob catalog unavailable.")
             return _snapshot
         try:
-            _snapshot = _download()
+            _snapshot = _download(token)
         except (OSError, ValueError):
             _snapshot = None
             _cached_until = monotonic() + 3
@@ -79,9 +78,9 @@ def _catalog():
         return _snapshot
 
 
-def render_guest(page):
+def render_guest(page, token=""):
     started = datetime.now(PUBLIC_TIME_ZONE)
-    catalog, offers = _catalog()
+    catalog, offers = _catalog(token)
     context = Context({
         "auth_ui": None,
         "disable_logout_form": True,
