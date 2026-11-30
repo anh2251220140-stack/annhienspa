@@ -13,6 +13,7 @@ import re
 import sqlite3
 
 from django.conf import settings
+from django.db import connection
 from django.utils import timezone
 
 from core.catalog_data import _promotion_discount_label, money
@@ -293,6 +294,8 @@ class RAGRetriever:
         # Includes only changed/new records; no full embedding rebuild on catalog changes.
         if enabled("AI_RAG_INDEX_UPDATE_APPROVED"):
             index.sync(documents, embedder)
+        if connection.vendor == "mysql" and not connection.in_atomic_block:
+            connection.close()
         vector = embedder.embed_query(question) if hasattr(embedder, "embed_query") else embedder.embed([question])[0]
         # Re-read after embedding: an Admin change during inference invalidates the old snapshot.
         documents = public_documents()

@@ -149,6 +149,8 @@ def send_question(user_id, session_id, question, retry_id, request_id):
                 try:
                     provider = get_provider()
                     model_name = provider.name
+                    if connection.vendor == "mysql" and not connection.in_atomic_block:
+                        connection.close()
                     answer = provider.answer(question, provider_sources(sources))
                 except (TimeoutError, ProviderUnavailable):
                     answer = catalog_answer(question, sources, recover=True)

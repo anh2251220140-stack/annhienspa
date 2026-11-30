@@ -39,7 +39,9 @@ TEMPLATES = [{"BACKEND": "django.template.backends.django.DjangoTemplates",
 WSGI_APPLICATION = "config.wsgi.application"
 ASGI_APPLICATION = "config.asgi.application"
 DATABASES = {"default": {
-    "ENGINE": "django.db.backends.mysql",
+    "ENGINE": "config.mysql_backend" if os.getenv(
+        "MYSQL_RETRY_CONNECTION_LIMIT", "true" if os.getenv("VERCEL") == "1" else "false"
+    ).lower() == "true" else "django.db.backends.mysql",
     "NAME": os.getenv("MYSQL_DATABASE", "annhien_spa"),
     "USER": os.getenv("MYSQL_USER", ""), "PASSWORD": os.getenv("MYSQL_PASSWORD", ""),
     "HOST": os.getenv("MYSQL_HOST", "127.0.0.1"), "PORT": os.getenv("MYSQL_PORT", "3306"),
