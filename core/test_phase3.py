@@ -154,6 +154,25 @@ class Phase3Tests(Fixtures,TestCase):
         self.assertNotContains(page, "ONEDAY")
 
     @override_settings(PUBLIC_CATALOG_CACHE_SECONDS=45, PUBLIC_CATALOG_BLOB_ENABLED=True)
+    def test_guest_cdn_response_does_not_include_a_session_or_csrf(self):
+        public_catalog = {"services": [], "products": [], "staff": [], "relations": []}
+        snapshot = (public_catalog, {"items": []}), "blob"
+        near_midnight = timezone.localtime().replace(hour=23, minute=59, second=50, microsecond=0)
+        with patch("core.catalog_data.public_catalog_snapshot", return_value=snapshot), \
+                patch("core.views.timezone.localtime", return_value=near_midnight):
+            with self.assertNumQueries(0):
+                response = self.client.get("/_spa_guest/promotions.html")
+        self.assertEqual(response["Vercel-CDN-Cache-Control"], "public, s-maxage=10, stale-while-revalidate=0")
+        self.assertNotIn("Cookie", response.get("Vary", ""))
+        self.assertNotIn(settings.CSRF_COOKIE_NAME, response.cookies)
+        self.assertNotContains(response, "csrfmiddlewaretoken")
+
+        self.login_user()
+        rejected = self.client.get("/_spa_guest/promotions.html")
+        self.assertEqual(rejected.status_code, 404)
+        self.assertNotIn("Vercel-CDN-Cache-Control", rejected)
+
+    @override_settings(PUBLIC_CATALOG_CACHE_SECONDS=45, PUBLIC_CATALOG_BLOB_ENABLED=True)
     def test_shared_catalog_serves_guest_without_mysql_after_local_cache_eviction(self):
         from .catalog_blob import _build, PATH
 

@@ -1,9 +1,12 @@
+from datetime import datetime, time, timedelta
+
 from django.conf import settings
 from django.contrib.auth.models import AnonymousUser
 from django.contrib.auth.views import redirect_to_login
 from django.core.exceptions import PermissionDenied
 from django.http import HttpResponseNotFound
 from django.shortcuts import redirect
+from django.utils import timezone
 from django.utils.decorators import method_decorator
 from django.views.decorators.cache import never_cache
 from django.views.generic import TemplateView, RedirectView
@@ -69,6 +72,11 @@ class LegacyImageView(RedirectView):
 
 
 class GuestFrontendView(FrontendView):
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context["disable_logout_form"] = True
+        return context
+
     def dispatch(self, request, *args, **kwargs):
         if settings.SESSION_COOKIE_NAME in request.COOKIES:
             response = HttpResponseNotFound()
@@ -76,8 +84,17 @@ class GuestFrontendView(FrontendView):
             return response
         # This route exposes only the same catalog and controls as a guest page.
         request.user = AnonymousUser()
+        started = timezone.localtime()
         response = super().dispatch(request, *args, **kwargs)
         if (settings.PUBLIC_CATALOG_BLOB_ENABLED and request.method in {"GET", "HEAD"}
                 and response.status_code == 200 and getattr(self, "catalog_source", None) in {"blob", "memory"}):
-            response["Vercel-CDN-Cache-Control"] = "public, s-maxage=45, stale-while-revalidate=60"
+            # Promotion eligibility is derived from the current local date.
+            midnight = datetime.combine(started.date() + timedelta(days=1), time.min, started.tzinfo)
+            remaining = int((midnight - timezone.localtime()).total_seconds())
+            if remaining > 0:
+                max_age = min(45, remaining)
+                stale_age = min(600, remaining - max_age)
+                response["Vercel-CDN-Cache-Control"] = (
+                    f"public, s-maxage={max_age}, stale-while-revalidate={stale_age}"
+                )
         return response

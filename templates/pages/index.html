@@ -22,7 +22,7 @@
 <link rel="stylesheet" href="{% static 'css/user-catalog-polish.css' %}?v=three-regions-20261120">
 </head>
   <body class="home-page">
-    {% if user.is_authenticated %}
+    {% if not disable_logout_form %}
       <form id="spa-logout-form" action="{% url 'accounts:logout' %}" method="post" hidden>{% csrf_token %}</form>
     {% endif %}
     <header class="site-header">
