@@ -2,11 +2,10 @@ from datetime import datetime
 import json
 from unittest.mock import patch
 
-from asgiref.sync import async_to_sync
 from django.test import SimpleTestCase, override_settings
 
 from .pages import GUEST_PATH, PUBLIC_PAGES
-from .public_guest import PUBLIC_TIME_ZONE, _download, eligible_page, render_guest
+from .public_guest import PUBLIC_TIME_ZONE, _download, _render, _template, eligible_page
 from .public_snapshot import active_offers
 
 
@@ -22,12 +21,11 @@ class PublicGuestTests(SimpleTestCase):
         ]}
         snapshot = data, active_offers(offers, instant.date().isoformat())
         with patch("core.catalog_data.public_catalog_snapshot", return_value=(snapshot, "blob")), \
-                patch("core.public_guest._catalog", return_value=(data, offers)), \
                 patch("core.public_guest.datetime", wraps=datetime) as clock:
             clock.now.return_value = instant
             for page in PUBLIC_PAGES:
                 with self.subTest(page=page):
-                    headers, body = async_to_sync(render_guest)(page)
+                    headers, body = _render(page, (data, offers), _template(page), instant)
                     response = self.client.get(GUEST_PATH + page)
                     self.assertEqual(response.status_code, 200)
                     self.assertEqual(body, response.content)
