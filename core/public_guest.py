@@ -1,5 +1,7 @@
 """Render guest HTML on Vercel without starting the Django application."""
+from asyncio import gather, to_thread
 from datetime import datetime, timedelta, time, timezone
+from functools import cache
 from http.client import HTTPSConnection
 from os import getenv
 from pathlib import Path
@@ -9,7 +11,6 @@ from time import monotonic
 
 from django.http.cookie import parse_cookie
 from django.http.request import split_domain_port, validate_host
-from django.template import Context, Engine
 
 from .pages import GUEST_PATH, PUBLIC_PAGES
 from .public_snapshot import MAX_BYTES, PATH, active_offers, page_offers, parse_snapshot
@@ -18,7 +19,6 @@ from .public_snapshot import MAX_BYTES, PATH, active_offers, page_offers, parse_
 PUBLIC_TIME_ZONE = timezone(timedelta(hours=7))
 TEMPLATES = Path(__file__).resolve().parent.parent / "templates"
 TAG_LIBRARY = "core.public_template_tags"
-ENGINE = Engine(dirs=[str(TEMPLATES)], builtins=[TAG_LIBRARY], libraries={"static": TAG_LIBRARY})
 _snapshot_lock = Lock()
 _snapshot = None
 _cached_until = 0.0
@@ -78,16 +78,35 @@ def _catalog(token):
         return _snapshot
 
 
-def render_guest(page, token=""):
+@cache
+def _engine():
+    from django.template import Engine
+
+    return Engine(dirs=[str(TEMPLATES)], builtins=[TAG_LIBRARY], libraries={"static": TAG_LIBRARY})
+
+
+def _template(page):
+    return _engine().get_template("pages/" + page)
+
+
+async def render_guest(page, token=""):
+    # The first Blob request can proceed while Django's template library loads.
     started = datetime.now(PUBLIC_TIME_ZONE)
-    catalog, offers = _catalog(token)
+    snapshot, template = await gather(to_thread(_catalog, token), to_thread(_template, page))
+    return await to_thread(_render, page, snapshot, template, started)
+
+
+def _render(page, snapshot, template, started):
+    from django.template import Context
+
+    catalog, offers = snapshot
     context = Context({
         "auth_ui": None,
         "disable_logout_form": True,
         "live_catalog": catalog,
         "live_promotions": page_offers(active_offers(offers, started.date().isoformat()), page),
     }, use_l10n=False, use_tz=False)
-    body = ENGINE.get_template("pages/" + page).render(context).encode("utf-8")
+    body = template.render(context).encode("utf-8")
     midnight = datetime.combine(started.date() + timedelta(days=1), time.min, PUBLIC_TIME_ZONE)
     remaining = max(0, int((midnight - datetime.now(PUBLIC_TIME_ZONE)).total_seconds()))
     fresh = min(45, remaining)

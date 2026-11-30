@@ -2,6 +2,7 @@ from datetime import datetime
 import json
 from unittest.mock import patch
 
+from asgiref.sync import async_to_sync
 from django.test import SimpleTestCase, override_settings
 
 from .pages import GUEST_PATH, PUBLIC_PAGES
@@ -26,7 +27,7 @@ class PublicGuestTests(SimpleTestCase):
             clock.now.return_value = instant
             for page in PUBLIC_PAGES:
                 with self.subTest(page=page):
-                    headers, body = render_guest(page)
+                    headers, body = async_to_sync(render_guest)(page)
                     response = self.client.get(GUEST_PATH + page)
                     self.assertEqual(response.status_code, 200)
                     self.assertEqual(body, response.content)
