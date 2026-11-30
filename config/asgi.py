@@ -25,6 +25,15 @@ if (os.getenv("VERCEL") == "1" and os.getenv("VERCEL_ENV") == "production"
         return django_app
 
     async def application(scope, receive, send):
+        if scope["type"] == "lifespan":
+            # A runtime startup probe must not initialize Django before guest requests.
+            event = await receive()
+            if event["type"] == "lifespan.startup":
+                await send({"type": "lifespan.startup.complete"})
+                event = await receive()
+            if event["type"] == "lifespan.shutdown":
+                await send({"type": "lifespan.shutdown.complete"})
+            return
         if scope.get("path", "").startswith(GUEST_PATH):
             try:
                 from core.public_guest import eligible_page, render_guest
