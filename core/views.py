@@ -11,8 +11,8 @@ from django.utils.decorators import method_decorator
 from django.views.decorators.cache import never_cache
 from django.views.generic import TemplateView, RedirectView
 from accounts.views import landing
-
-PUBLIC_PAGES = {"index.html", "services.html", "service-detail.html", "promotions.html", "promotion-detail.html"}
+from .pages import PUBLIC_PAGES
+from .public_snapshot import PROMOTION_PAGES, page_offers
 
 @method_decorator(never_cache, name="dispatch")
 class FrontendView(TemplateView):
@@ -20,19 +20,11 @@ class FrontendView(TemplateView):
         context = super().get_context_data(**kwargs)
         from .catalog_data import catalog, promotions, public_catalog_snapshot
         page = self.template_name.rsplit("/", 1)[-1]
-        promotion_page = self.template_name in (
-            "pages/promotions.html", "pages/promotion-detail.html",
-        )
+        promotion_page = page in PROMOTION_PAGES
         if (settings.PUBLIC_CATALOG_CACHE_SECONDS and page in PUBLIC_PAGES
                 and not self.request.user.is_authenticated):
             (context["live_catalog"], offers), self.catalog_source = public_catalog_snapshot()
-            if not promotion_page:
-                offers = {
-                    **offers,
-                    "items": [{k: v for k, v in item.items() if k != "discountType"}
-                              for item in offers["items"]],
-                }
-            context["live_promotions"] = offers
+            context["live_promotions"] = page_offers(offers, page)
         else:
             context["live_catalog"] = catalog()
             context["live_promotions"] = promotions(promotion_page=promotion_page)

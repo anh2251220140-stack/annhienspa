@@ -1,11 +1,10 @@
 from django.conf import settings
 
-from config.public_urls import GUEST_PATH
-from .views import PUBLIC_PAGES
+from .pages import GUEST_PATH, PUBLIC_PAGES
 
 
 PUBLIC_PAGE_PATHS = {"/"} | {
-    prefix + page for prefix in ("/", f"/{GUEST_PATH}") for page in PUBLIC_PAGES
+    prefix + page for prefix in ("/", GUEST_PATH) for page in PUBLIC_PAGES
 }
 
 

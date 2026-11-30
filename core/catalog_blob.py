@@ -10,10 +10,9 @@ from django.utils import timezone
 
 from config.blob_media import blob_sdk
 from .catalog_data import catalog, promotions
+from .public_snapshot import MAX_BYTES, PATH, parse_snapshot
 
 
-PATH = "public-catalog/v1/current.json"
-MAX_BYTES = 512 * 1024
 LOCK = "annhien_public_catalog_v1"
 logger = logging.getLogger(__name__)
 
@@ -25,17 +24,7 @@ def _read(sdk):
             body.extend(chunk)
             if len(body) > MAX_BYTES:
                 raise ValueError("Public catalog exceeds size limit.")
-    data, offers = json.loads(body)
-    if (not isinstance(data, dict) or not isinstance(offers, dict)
-            or set(data) != {"services", "products", "staff", "relations"}
-            or not all(isinstance(rows, list) for rows in data.values())
-            or not isinstance(offers.get("items"), list)
-            or not isinstance(offers.get("expiringWithinDays"), int)
-            or any(not isinstance(offer, dict)
-                   or not isinstance(offer.get("startDate"), str)
-                   or not isinstance(offer.get("endDate"), str) for offer in offers["items"])):
-        raise ValueError("Invalid public catalog schema.")
-    return data, offers
+    return parse_snapshot(body)
 
 
 def _build():

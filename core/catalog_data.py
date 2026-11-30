@@ -10,6 +10,7 @@ from services.models import Service, ServiceCategory
 from products.models import CareProduct, ServiceProduct
 from employees.models import Employee
 from promotions.models import Promotion
+from .public_snapshot import active_offers
 
 
 _public_snapshot_lock = Lock()
@@ -33,13 +34,7 @@ def public_catalog_snapshot():
             from .catalog_blob import load_or_initialize
 
             catalog_data, offers, source = load_or_initialize()
-            date = today.isoformat()
-            snapshot = catalog_data, {
-                **offers,
-                "referenceDate": date,
-                "items": [offer for offer in offers["items"]
-                          if offer["startDate"] <= date <= offer["endDate"]],
-            }
+            snapshot = catalog_data, active_offers(offers, today.isoformat())
         else:
             snapshot = catalog(), promotions(promotion_page=True, today=today)
         cache.set(key, snapshot, settings.PUBLIC_CATALOG_CACHE_SECONDS)
