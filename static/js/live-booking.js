@@ -140,7 +140,16 @@
   const list=document.querySelector("#appointment-list");
   if(list){
     const filter=document.querySelector("[data-appointment-filter]");
+    const pagination=document.querySelector("[data-appointment-pagination]");
+    const previous=document.querySelector("#appointment-prev"),next=document.querySelector("#appointment-next");
     let version=0, reviewed=null, reviewRequest;
+    let items=[],page=1,pages=1,loading=false;
+    function syncPagination(){
+      pagination.hidden=items.length===0;
+      previous.disabled=loading||page<=1;
+      next.disabled=loading||page>=pages;
+      document.querySelector("#appointment-page").textContent=`Trang ${page} / ${pages} · ${items.length} lịch hẹn`;
+    }
     const reviewLabel=id=>reviewed?.has(id)?"Chỉnh sửa đánh giá":reviewed?"Viết đánh giá":"Đánh giá dịch vụ";
     function refreshReviewLabels(){
       if(reviewRequest)return;
@@ -152,12 +161,10 @@
       }).catch(()=>{ /* Keep the appointment list and its review links usable. */ })
         .finally(()=>{reviewRequest=null;});
     }
-    async function render(){
-      const requestVersion=++version;
-      try{
-        const data=await api("/api/appointments/?status="+encodeURIComponent(filter.value));
-        if(requestVersion!==version)return;
-        list.innerHTML=data.items.length?data.items.map(x=>{
+    function paint(){
+        pages=Math.max(1,Math.ceil(items.length/5));
+        page=Math.min(page,pages);
+        list.innerHTML=items.length?items.slice((page-1)*5,page*5).map(x=>{
           const code=window.spaAppointmentCode(x.id);
           const [year,month,day]=x.date.split("-");
           return `<article class="journey-card appointment-card">
@@ -176,12 +183,30 @@
               ${x.cancellable?`<button class="button" data-cancel="${x.id}">Hủy lịch hẹn</button>`:""}
             </div></article>`;
         }).join(""):'<p class="journey-empty">Bạn chưa có lịch hẹn phù hợp.</p>';
+        syncPagination();
         if(reviewed===null&&list.querySelector("[data-review-appointment]"))refreshReviewLabels();
-      }catch(error){if(requestVersion===version)list.textContent=error.message;}
     }
+    async function render(){
+      const requestVersion=++version;
+      loading=true;syncPagination();
+      try{
+        const data=await api("/api/appointments/?status="+encodeURIComponent(filter.value));
+        if(requestVersion!==version)return;
+        items=data.items;paint();
+      }catch(error){if(requestVersion===version){items=[];list.textContent=error.message;}}
+      finally{if(requestVersion===version){loading=false;syncPagination();}}
+    }
+    function changePage(target){
+      if(loading||target<1||target>pages)return;
+      page=target;paint();
+      list.tabIndex=-1;list.focus({preventScroll:true});
+      list.scrollIntoView({block:"start",behavior:"instant"});
+    }
+    previous.onclick=()=>changePage(page-1);
+    next.onclick=()=>changePage(page+1);
     const requestedStatus=new URLSearchParams(location.search).get("status");
     if([...filter.options].some(option=>option.value===requestedStatus))filter.value=requestedStatus;
-    filter.onchange=render;
+    filter.onchange=()=>{page=1;render();};
     window.addEventListener("pageshow",event=>{
       if(event.persisted&&list.querySelector("[data-review-appointment]"))refreshReviewLabels();
     });

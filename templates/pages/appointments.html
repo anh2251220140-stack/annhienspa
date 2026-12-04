@@ -18,7 +18,7 @@
   {{ live_catalog|json_script:"live-catalog" }}
 {{ live_promotions|json_script:"live-promotions" }}
 <script src="{% static 'js/live-data.js' %}"></script>
-<script src="{% static 'js/live-booking.js' %}?v=appointment-review-1" defer></script>
+<script src="{% static 'js/live-booking.js' %}?v=appointment-pages-5" defer></script>
 <link rel="stylesheet" href="{% static 'css/phase4.css' %}?v=appointment-review-1"><link rel="stylesheet" href="{% static 'css/user-catalog-polish.css' %}?v=b2-card-restore-20261120">
 </head>
   <body>
@@ -85,6 +85,11 @@
       </label>
       <div id="appointment-list">
       </div>
+      <nav class="catalog-pagination" aria-label="Phân trang lịch hẹn" data-appointment-pagination hidden>
+        <button class="button small" id="appointment-prev" type="button" disabled>Trước</button>
+        <span id="appointment-page" role="status" aria-live="polite"></span>
+        <button class="button small" id="appointment-next" type="button" disabled>Sau</button>
+      </nav>
       <p class="form-note">Lịch hẹn chỉ được đánh dấu hoàn thành sau khi Spa xác nhận dịch vụ đã thực hiện. Thời gian trôi qua không tự thay đổi trạng thái.</p>
       <a class="button filled" href="{% url 'core:booking' as page_url %}{{ page_url|slice:'1:' }}">
         Đặt lịch ngay ↗

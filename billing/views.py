@@ -83,7 +83,7 @@ def listing(request):
         appointment=re.fullmatch(r"LH-(\d+)",q,re.I)
         qs=qs.filter(Q(appointment__customer__full_name__icontains=q)|Q(details__service_name_snapshot__icontains=q)
             |Q(pk=int(number[1]) if number else 0)|Q(appointment_id=int(appointment[1]) if appointment else 0)).distinct()
-    page=Paginator(qs,10).get_page(request.GET.get("page"))
+    page=Paginator(qs,5 if request.user.role=="User" else 10).get_page(request.GET.get("page"))
     return JsonResponse(dict(items=[invoice_row(i, include_cash_timing=request.user.role=="Admin") for i in page],page=page.number,pages=page.paginator.num_pages,total=page.paginator.count))
 
 

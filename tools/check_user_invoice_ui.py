@@ -31,8 +31,8 @@ window.fetch=async(path,options={})=>{
   const q=new URLSearchParams(path.split('?')[1]),search=q.get('search'),status=q.get('status');
   const number=search?.trim().match(/^(?:HD-)?(\d+)$/i),appointment=search?.trim().match(/^LH-(\d+)$/i);
   let rows=[...fixtures].reverse().filter(i=>(!status||i.status===status)&&(!search||(number&&i.id===Number(number[1]))||(appointment&&i.appointmentId===Number(appointment[1]))||i.service.toLowerCase().includes(search.toLowerCase())));
-  const pages=Math.max(1,Math.ceil(rows.length/10)),page=Math.min(pages,Math.max(1,Number(q.get('page'))||1));
-  return respond({items:rows.slice((page-1)*10,page*10),page,pages,total:rows.length});
+  const pages=Math.max(1,Math.ceil(rows.length/5)),page=Math.min(pages,Math.max(1,Number(q.get('page'))||1));
+  return respond({items:rows.slice((page-1)*5,page*5),page,pages,total:rows.length});
  }
  const match=path.match(/^\/api\/billing\/(\d+)\/(?:([a-z-]+)\/)?$/);
  if(!match){unexpected++;throw Error('Endpoint not mocked: '+path);}
@@ -83,18 +83,22 @@ if(location.hash==='#payos-return'){
  check(selected()==='HD-000002'&&all('[data-invoice-row]').length===1,'direct ID outside first page selects correct card');
  check($('#invoice-search').value==='HD-000002','direct ID is explicit searchable filter');
 }else if(location.hash==='#reload'){
- check(selected()==='HD-000002'&&$('#invoice-page').textContent==='2 / 2','reload URL restores page and selection');
+ check(selected()==='HD-000002'&&$('#invoice-page').textContent==='3 / 3','reload URL restores page and selection');
 }else{
- check(all('[data-invoice-row]').length===10&&selected()==='HD-000013','server page1 exact ten');
- check($('#invoice-page').textContent==='1 / 2','server pagination');
+ check(all('[data-invoice-row]').length===5&&selected()==='HD-000013','server page1 exact five');
+ check($('#invoice-page').textContent==='1 / 3','server pagination');
  const ids=all('[data-invoice-row]').map(e=>e.dataset.invoiceRow);$('#invoice-next').click();await wait(20);await ready();
- check(all('[data-invoice-row]').length===3&&!all('[data-invoice-row]').some(e=>ids.includes(e.dataset.invoiceRow)),'page2 no repeat or missing IDs');
+ check(all('[data-invoice-row]').length===5&&!all('[data-invoice-row]').some(e=>ids.includes(e.dataset.invoiceRow)),'page2 exact five without repeated IDs');
+ const secondIds=all('[data-invoice-row]').map(e=>e.dataset.invoiceRow);$('#invoice-next').click();await wait(20);await ready();
+ const lastIds=all('[data-invoice-row]').map(e=>e.dataset.invoiceRow);
+ check(lastIds.length===3&&new Set([...ids,...secondIds,...lastIds]).size===13&&$('#invoice-next').disabled,'page3 remainder completes all thirteen invoices');
  $('[data-invoice-open="2"]').click();await wait(20);await ready();check(selected()==='HD-000002','card on second page');
- check(new URL(location.href).searchParams.get('id')==='2'&&new URL(location.href).searchParams.get('page')==='2','URL stores exact page and ID');
- $('#invoice-prev').click();await wait(20);await ready();check(selected()==='HD-000013','page change discards absent selection');
+ check(new URL(location.href).searchParams.get('id')==='2'&&new URL(location.href).searchParams.get('page')==='3','URL stores exact page and ID');
+ $('#invoice-prev').click();await wait(20);await ready();check(selected()==='HD-000008','page change discards absent selection');
+ $('#invoice-prev').click();await wait(20);await ready();check(selected()==='HD-000013'&&$('#invoice-prev').disabled,'return to first page');
 }
 $('#invoice-reset').click();await wait(20);await ready();
-check(all('[data-invoice-row]').length===10,'view all resets direct filter');
+check(all('[data-invoice-row]').length===5,'view all resets direct filter and retains five per page');
 await filter('HD-000011');
 check(all('[data-invoice-row]').length===1&&selected()==='HD-000011','search accepts padded invoice code');
 check($('[data-invoice-row="11"] .user-invoice-code').textContent.includes('HD-000011 · LH-000051'),'invoice and appointment retain separate numeric IDs');
@@ -172,7 +176,7 @@ check(posts.slice(before).map(p=>p.name).join(',')==='renew-online,renew-online'
 check(selected()==='HD-000001'&&!$('[data-payment-qr-image]').hidden&&$('[data-payment-online]').textContent==='Thanh toán online bằng payOS','new QR shown without another invoice');
 $('[data-payment-refresh]').click();await wait(250);check(autoChecks===1,'only explicit click refreshes provider via mock');
 failList=true;await filter('');check(!$('[data-invoice-empty]').hidden&&$('[data-invoice-content]').hidden&&!$('#invoice-retry').hidden,'list error no stale payment');
-$('#invoice-retry').click();await wait(20);await ready();check(all('[data-invoice-row]').length===10,'list retry');
+$('#invoice-retry').click();await wait(20);await ready();check(all('[data-invoice-row]').length===5,'list retry');
 failDetail=true;$('[data-invoice-open="12"]').click();await wait(20);await ready();check($('[data-invoice-content]').hidden&&!$('#invoice-retry').hidden,'detail error no old payment');
 $('#invoice-retry').click();await wait(20);await ready();check(selected()==='HD-000012','retry exact requested invoice');
 slowDetail=11;$('[data-invoice-open="11"]').click();await wait(50);
@@ -231,7 +235,7 @@ def main():
             for width in (1440,768,500,390):
                 if any(a.startswith('--width=') for a in sys.argv) and '--width='+str(width) not in sys.argv:
                     continue
-                scenarios = [('list', ''), ('direct', '?id=2'), ('reload', '?page=2&id=2#reload'), ('missing', '?id=999#initial-empty'), ('payos-return', '?invoice_id=2&id=provider-link&status=PAID&orderCode=9002#payos-return'), ('payos-legacy', '?id=2&status=PAID&orderCode=9002#payos-return')] if '--all-scenarios' in sys.argv else [('detail' if '--detail-preview' in sys.argv else 'list', '#detail-preview' if '--detail-preview' in sys.argv else '')]
+                scenarios = [('list', ''), ('direct', '?id=2'), ('reload', '?page=3&id=2#reload'), ('missing', '?id=999#initial-empty'), ('payos-return', '?invoice_id=2&id=provider-link&status=PAID&orderCode=9002#payos-return'), ('payos-legacy', '?id=2&status=PAID&orderCode=9002#payos-return')] if '--all-scenarios' in sys.argv else [('detail' if '--detail-preview' in sys.argv else 'list', '#detail-preview' if '--detail-preview' in sys.argv else '')]
                 if '--spa-preview' in sys.argv: scenarios=[('spa','#spa-preview')]
                 for scenario, suffix in scenarios:
                     dom = ROOT/'staticfiles/user-invoice-ui-last.html'

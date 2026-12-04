@@ -264,7 +264,15 @@ class InvoiceFlowTests(FlowFixtures,TestCase):
             InvoiceDetail.objects.create(invoice=invoice, service=self.service, service_name_snapshot=self.service.name,
                                          unit_price=invoice.subtotal, line_total=invoice.subtotal)
         first=self.client.get('/api/billing/').json();second=self.client.get('/api/billing/',{'page':2}).json()
-        self.assertEqual((first['total'],len(first['items']),len(second['items'])),(12,10,2))
+        third=self.client.get('/api/billing/',{'page':3}).json()
+        self.assertEqual((first['total'],first['pages'],len(first['items']),len(second['items']),len(third['items'])),(12,3,5,5,2))
+        identifiers=[row['id'] for result in (first,second,third) for row in result['items']]
+        self.assertEqual(len(identifiers),len(set(identifiers)))
+        self.assertEqual(set(identifiers),set(Invoice.objects.filter(appointment__customer=self.customer).values_list('pk',flat=True)))
+        self.assertEqual(self.client.get('/api/billing/',{'page':999}).json()['page'],3)
+        self.assertEqual(self.client.get('/api/billing/',{'page':'invalid'}).json()['page'],1)
+        self.client.force_login(self.admin)
+        self.assertEqual(len(self.client.get('/api/billing/').json()['items']),10)
 
     def test_ownership_for_options_edit_selection_and_paid_cancelled_guards(self):
         self.client.force_login(self.other)
