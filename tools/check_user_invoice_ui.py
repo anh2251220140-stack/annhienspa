@@ -213,7 +213,11 @@ def main():
         from django.core.management import call_command
         from django.template.loader import render_to_string
         call_command('check')
-        html = render_to_string('pages/invoice.html', {'auth_ui': {}, 'live_catalog': {}, 'live_promotions': {}})
+        html = render_to_string('pages/invoice.html', {
+            'auth_ui': {}, 'live_catalog': {}, 'live_promotions': {},
+            'show_payos_coursework_notice': '--coursework-notice' in sys.argv,
+            'payos_demo_only': False,
+        })
         html = re.sub(r'<script\b[^>]*>.*?</script>', '', html, flags=re.S).replace('/static/', (ROOT/'static').as_uri()+'/')
         scripts = (ROOT/'static/js/ui.js').read_text(encoding='utf-8')+'\n;'+MOCK+'\n;'
         for name in ('phase4-api.js', 'live-invoice.js'):

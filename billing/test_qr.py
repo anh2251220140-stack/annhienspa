@@ -35,7 +35,10 @@ class QrTests(FlowFixtures,TestCase):
         self.assertEqual(redirect.status_code, 302)
         self.assertNotIn('X-AnNhien-Payment-Mode', redirect.headers)
         page = self.client.get('/invoice.html')
-        self.assertContains(page, 'Thanh toán thử nghiệm của đồ án, không chuyển tiền.')
+        self.assertContains(page, 'Lưu ý trước khi thanh toán')
+        self.assertContains(page, 'Mã QR payOS là thanh toán thật;')
+        self.assertNotContains(page, 'Thanh toán thử nghiệm của đồ án, không chuyển tiền.')
+        self.assertContains(page, 'aria-labelledby="payment-notice-title"')
         self.assertContains(page, 'data-payment-online>Thanh toán online bằng payOS')
 
         result = self.post('online')

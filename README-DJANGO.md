@@ -4,7 +4,7 @@ Django 5.2 và MySQL phục vụ hệ thống User/Admin của Bước 3. Django
 
 ## Chạy trên máy local
 
-Làm theo [hướng dẫn cài đặt Django và cấu hình MySQL](README.md#chạy-dự-án-django-trên-máy-local). Khi đã cài các thư viện và điền `.env` riêng trên máy, kiểm tra và khởi động từ thư mục chứa `manage.py`.
+Làm theo [hướng dẫn chạy cục bộ](README.md#chạy-trên-máy-cá-nhân). Khi đã cài các thư viện và điền `.env` riêng trên máy, kiểm tra và khởi động từ thư mục chứa `manage.py`.
 
 ```powershell
 .\.venv\Scripts\python.exe tools\check_mysql.py
@@ -20,8 +20,8 @@ Các trang Django dùng `templates/pages/` và `static/`, với đường dẫn 
 
 ## AI và bản triển khai công khai
 
-- [Biến môi trường AI](README.md#biến-môi-trường-ai) mô tả cấu hình Gemini, giới hạn chatbot, quyền gửi dữ liệu và đường dẫn chỉ mục.
-- [Triển khai lên Vercel](README.md#triển-khai-lên-vercel) hướng dẫn kết nối MySQL ngoài Vercel, kho Private Blob và cấu hình Production.
+- [Biến môi trường AI](docs/configuration.md#gemini-và-rag) mô tả cấu hình Gemini, giới hạn chatbot, quyền gửi dữ liệu và đường dẫn chỉ mục.
+- [Triển khai Vercel](docs/configuration.md#triển-khai-vercel) hướng dẫn kết nối MySQL ngoài Vercel, kho Private Blob và cấu hình Production.
 - [Docker Compose](compose.yaml) mô tả cách chạy Django và Nginx trên máy local.
 
 Các tài liệu [Giai đoạn 2](docs/phase2.md) và [kết quả kiểm thử Giai đoạn 2](docs/phase2-results.txt) lưu mốc lịch sử.

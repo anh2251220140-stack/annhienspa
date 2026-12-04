@@ -10,6 +10,7 @@
     </title>
     <link rel="stylesheet" href="{% static 'css/style.css' %}">
     <link rel="stylesheet" href="{% static 'css/auth.css' %}">
+    <link rel="stylesheet" href="{% static 'css/payos-notice.css' %}">
     <script src="{% static 'js/ui.js' %}?v=invoice-code-1"></script>
     {{ auth_ui|json_script:"spa-auth-context" }}
     <script src="{% static 'js/auth.js' %}"></script>
@@ -129,7 +130,18 @@
           <span class="eyebrow">MỘT LỰA CHỌN NHẸ NHÀNG</span>
           <h2 id="payment-title">Thanh toán</h2>
           {% if show_payos_coursework_notice %}
-            <p class="form-note"><strong>Thanh toán thử nghiệm của đồ án, không chuyển tiền.</strong></p>
+            <aside class="payos-coursework-notice" aria-labelledby="payment-notice-title">
+              <svg class="payos-coursework-notice__icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M10.3 4.3 2.6 17.6A2 2 0 0 0 4.3 20.6h15.4a2 2 0 0 0 1.7-3L13.7 4.3a2 2 0 0 0-3.4 0Z"/><path d="M12 9v4m0 3h.01"/></svg>
+              <div>
+                {% if payos_demo_only %}
+                  <strong id="payment-notice-title">Chế độ minh họa thanh toán</strong>
+                  <p>Không tạo hoặc làm mới mã QR payOS trong chế độ này. Bạn có thể chọn thanh toán tại Spa.</p>
+                {% else %}
+                  <strong id="payment-notice-title">Lưu ý trước khi thanh toán</strong>
+                  <p>Website đồ án tốt nghiệp. Mã QR payOS là thanh toán thật; quét mã và xác nhận trên ứng dụng ngân hàng sẽ chuyển tiền thật. Vui lòng không chuyển tiền khi tham khảo hoặc đánh giá đồ án.</p>
+                {% endif %}
+              </div>
+            </aside>
           {% endif %}
           <p data-payment-message role="status" aria-live="polite" tabindex="-1"></p>
           <div class="journey-actions" data-payment-options>

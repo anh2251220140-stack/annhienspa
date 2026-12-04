@@ -69,7 +69,9 @@ class InvoiceFlowTests(FlowFixtures,TestCase):
         self.assertEqual(redirect.status_code, 302)
         self.assertEqual(redirect.headers['X-AnNhien-Payment-Mode'], 'demo-only')
         page = self.client.get('/invoice.html')
-        self.assertContains(page, 'Thanh toán thử nghiệm của đồ án, không chuyển tiền.')
+        self.assertContains(page, 'Chế độ minh họa thanh toán')
+        self.assertContains(page, 'Không tạo hoặc làm mới mã QR payOS trong chế độ này.')
+        self.assertNotContains(page, 'Mã QR payOS là thanh toán thật;')
         with patch.object(gateway, 'client') as provider:
             for action in ('online', 'renew-online'):
                 with self.subTest(action=action):

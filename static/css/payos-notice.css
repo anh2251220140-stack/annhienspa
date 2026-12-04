@@ -1,0 +1,19 @@
+.payos-coursework-notice {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  margin: 16px 0 20px;
+  padding: 16px;
+  border: 1px solid #d5b77a;
+  border-radius: 12px;
+  background: #fff5df;
+  color: #503b15;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.payos-coursework-notice__icon { flex: 0 0 22px; margin-top: 2px; }
+.payos-coursework-notice strong { display: block; font-size: 14px; line-height: 1.5; }
+.invoice-payment .payos-coursework-notice p { margin: 6px 0 0; color: inherit; font-size: 13px; line-height: 1.65; }
+@media (max-width: 480px) {
+  .payos-coursework-notice { gap: 10px; padding: 14px; }
+}
